@@ -1,5 +1,69 @@
 import members from "../data/members.js";
 
+import {
+  isNonEmptyString,
+  isPositiveInteger,
+  isValidEmail
+} from "../utils/validator.js";
+
+// Find one member by ID
+const findMemberById = (memberId) => {
+  return members.find(
+    (member) => member.id === memberId
+  );
+};
+
+// Check whether a member ID already exists
+const memberIdExists = (memberId) => {
+  return members.some(
+    (member) => member.id === memberId
+  );
+};
+
+// Check whether an email belongs to another member
+const emailExists = (
+  email,
+  ignoredMemberId = null
+) => {
+  return members.some(
+    (member) =>
+      member.email.toLowerCase() ===
+        email.toLowerCase() &&
+      member.id !== ignoredMemberId
+  );
+};
+
+// Check whether a phone belongs to another member
+const phoneExists = (
+  phone,
+  ignoredMemberId = null
+) => {
+  return members.some(
+    (member) =>
+      member.phone === phone &&
+      member.id !== ignoredMemberId
+  );
+};
+
+// Validate optional text during an update
+const validateOptionalText = (
+  value,
+  fieldName
+) => {
+  if (value === undefined) {
+    return true;
+  }
+
+  if (!isNonEmptyString(value)) {
+    console.log(
+      `Error: ${fieldName} cannot be empty.`
+    );
+    return false;
+  }
+
+  return true;
+};
+
 // Display all registered members
 const viewMembers = () => {
   if (members.length === 0) {
@@ -21,52 +85,45 @@ const viewMembers = () => {
 
 // Register a new member
 const registerMember = (newMember) => {
-  // Member ID must be a positive whole number
-  if (
-    !Number.isInteger(newMember.id) ||
-    newMember.id <= 0
-  ) {
+  if (!isPositiveInteger(newMember.id)) {
     console.log(
       "Error: Member ID must be a positive whole number."
     );
     return;
   }
 
-  // Check duplicate ID
-  const duplicateId = members.some(
-    (member) => member.id === newMember.id
-  );
-
-  if (duplicateId) {
-    console.log("Error: This member ID already exists.");
+  if (memberIdExists(newMember.id)) {
+    console.log(
+      "Error: This member ID already exists."
+    );
     return;
   }
 
-  // Check first name
-  if (
-    typeof newMember.firstName !== "string" ||
-    newMember.firstName.trim() === ""
-  ) {
-    console.log("Error: First name cannot be empty.");
+  if (!isNonEmptyString(newMember.firstName)) {
+    console.log(
+      "Error: First name cannot be empty."
+    );
     return;
   }
 
-  // Check last name
-  if (
-    typeof newMember.lastName !== "string" ||
-    newMember.lastName.trim() === ""
-  ) {
-    console.log("Error: Last name cannot be empty.");
+  if (!isNonEmptyString(newMember.lastName)) {
+    console.log(
+      "Error: Last name cannot be empty."
+    );
     return;
   }
 
-  // Check email
-  if (
-    typeof newMember.email !== "string" ||
-    !newMember.email.includes("@") ||
-    !newMember.email.includes(".")
-  ) {
-    console.log("Error: Please enter a valid email.");
+  if (!isValidEmail(newMember.email)) {
+    console.log(
+      "Error: Please enter a valid email."
+    );
+    return;
+  }
+
+  if (!isNonEmptyString(newMember.phone)) {
+    console.log(
+      "Error: Phone number cannot be empty."
+    );
     return;
   }
 
@@ -74,41 +131,22 @@ const registerMember = (newMember) => {
     .trim()
     .toLowerCase();
 
-  // Check duplicate email
-  const duplicateEmail = members.some(
-    (member) =>
-      member.email.toLowerCase() === cleanEmail
-  );
-
-  if (duplicateEmail) {
-    console.log("Error: This email already exists.");
-    return;
-  }
-
-  // Check phone
-  if (
-    typeof newMember.phone !== "string" ||
-    newMember.phone.trim() === ""
-  ) {
-    console.log("Error: Phone number cannot be empty.");
-    return;
-  }
-
   const cleanPhone = newMember.phone.trim();
 
-  // Check duplicate phone
-  const duplicatePhone = members.some(
-    (member) => member.phone === cleanPhone
-  );
+  if (emailExists(cleanEmail)) {
+    console.log(
+      "Error: This email already exists."
+    );
+    return;
+  }
 
-  if (duplicatePhone) {
+  if (phoneExists(cleanPhone)) {
     console.log(
       "Error: This phone number already exists."
     );
     return;
   }
 
-  // Create the completed member record
   const memberToAdd = {
     id: newMember.id,
     firstName: newMember.firstName.trim(),
@@ -129,30 +167,35 @@ const searchMembers = (searchValue) => {
     .trim()
     .toLowerCase();
 
-  const matchingMembers = members.filter((member) => {
-    const fullName =
-      `${member.firstName} ${member.lastName}`;
+  const matchingMembers = members.filter(
+    (member) => {
+      const fullName =
+        `${member.firstName} ${member.lastName}`
+          .toLowerCase();
 
-    const matchesId =
-      member.id === Number(searchValue);
+      const matchesId =
+        member.id === Number(searchValue);
 
-    const matchesName = fullName
-      .toLowerCase()
-      .includes(searchText);
+      const matchesName =
+        fullName.includes(searchText);
 
-    const matchesEmail = member.email
-      .toLowerCase()
-      .includes(searchText);
+      const matchesEmail =
+        member.email
+          .toLowerCase()
+          .includes(searchText);
 
-    return (
-      matchesId ||
-      matchesName ||
-      matchesEmail
-    );
-  });
+      return (
+        matchesId ||
+        matchesName ||
+        matchesEmail
+      );
+    }
+  );
 
   if (matchingMembers.length === 0) {
-    console.log("No matching members found.");
+    console.log(
+      "No matching members found."
+    );
     return;
   }
 
@@ -169,89 +212,69 @@ const searchMembers = (searchValue) => {
 
 // Update an existing member
 const updateMember = (memberId, updates) => {
-  const member = members.find(
-    (member) => member.id === memberId
-  );
+  const member = findMemberById(memberId);
 
   if (!member) {
     console.log("Error: Member not found.");
     return;
   }
 
-  // Validate a new first name when provided
+  const firstNameIsValid =
+    validateOptionalText(
+      updates.firstName,
+      "First name"
+    );
+
+  const lastNameIsValid =
+    validateOptionalText(
+      updates.lastName,
+      "Last name"
+    );
+
+  const phoneIsValid =
+    validateOptionalText(
+      updates.phone,
+      "Phone number"
+    );
+
   if (
-    updates.firstName !== undefined &&
-    (
-      typeof updates.firstName !== "string" ||
-      updates.firstName.trim() === ""
-    )
+    !firstNameIsValid ||
+    !lastNameIsValid ||
+    !phoneIsValid
   ) {
-    console.log("Error: First name cannot be empty.");
     return;
   }
 
-  // Validate a new last name when provided
   if (
-    updates.lastName !== undefined &&
-    (
-      typeof updates.lastName !== "string" ||
-      updates.lastName.trim() === ""
-    )
+    updates.email !== undefined &&
+    !isValidEmail(updates.email)
   ) {
-    console.log("Error: Last name cannot be empty.");
+    console.log(
+      "Error: Please enter a valid email."
+    );
     return;
   }
 
-  // Validate and check a new email
   let cleanEmail;
+  let cleanPhone;
 
   if (updates.email !== undefined) {
-    if (
-      typeof updates.email !== "string" ||
-      !updates.email.includes("@") ||
-      !updates.email.includes(".")
-    ) {
-      console.log("Error: Please enter a valid email.");
-      return;
-    }
-
     cleanEmail = updates.email
       .trim()
       .toLowerCase();
 
-    const duplicateEmail = members.some(
-      (otherMember) =>
-        otherMember.email.toLowerCase() === cleanEmail &&
-        otherMember.id !== memberId
-    );
-
-    if (duplicateEmail) {
-      console.log("Error: This email already exists.");
+    if (emailExists(cleanEmail, memberId)) {
+      console.log(
+        "Error: This email already exists."
+      );
       return;
     }
   }
 
-  // Validate and check a new phone
-  let cleanPhone;
-
   if (updates.phone !== undefined) {
-    if (
-      typeof updates.phone !== "string" ||
-      updates.phone.trim() === ""
-    ) {
-      console.log("Error: Phone number cannot be empty.");
-      return;
-    }
-
     cleanPhone = updates.phone.trim();
 
-    const duplicatePhone = members.some(
-      (otherMember) =>
-        otherMember.phone === cleanPhone &&
-        otherMember.id !== memberId
-    );
-
-    if (duplicatePhone) {
+    if (phoneExists(cleanPhone, memberId)) {
       console.log(
         "Error: This phone number already exists."
       );
@@ -259,13 +282,14 @@ const updateMember = (memberId, updates) => {
     }
   }
 
-  // Apply only the information that was provided
   if (updates.firstName !== undefined) {
-    member.firstName = updates.firstName.trim();
+    member.firstName =
+      updates.firstName.trim();
   }
 
   if (updates.lastName !== undefined) {
-    member.lastName = updates.lastName.trim();
+    member.lastName =
+      updates.lastName.trim();
   }
 
   if (updates.email !== undefined) {
@@ -276,7 +300,9 @@ const updateMember = (memberId, updates) => {
     member.phone = cleanPhone;
   }
 
-  console.log("Member updated successfully.");
+  console.log(
+    "Member updated successfully."
+  );
 };
 
 // Remove a member only when no books are borrowed

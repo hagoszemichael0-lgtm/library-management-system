@@ -1,4 +1,4 @@
-// Check whether a value is non-empty text
+// Check whether a value is meaningful text
 const isNonEmptyString = (value) => {
   return (
     typeof value === "string" &&
@@ -14,10 +14,10 @@ const isPositiveInteger = (value) => {
   );
 };
 
-// Perform simple email validation
+// Check the basic structure of an email
 const isValidEmail = (email) => {
   return (
-    typeof email === "string" &&
+    isNonEmptyString(email) &&
     email.includes("@") &&
     email.includes(".")
   );

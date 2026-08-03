@@ -1,7 +1,82 @@
 import books from "../data/books.js";
 
+import {
+  isNonEmptyString,
+  isPositiveInteger
+} from "../utils/validator.js";
+
+// Validate an optional text update
+const validateOptionalText = (
+  value,
+  fieldName
+) => {
+  // Undefined means the field was not provided
+  if (value === undefined) {
+    return true;
+  }
+
+  if (!isNonEmptyString(value)) {
+    console.log(
+      `Error: ${fieldName} cannot be empty.`
+    );
+    return false;
+  }
+
+  return true;
+};
+
+// Validate an optional positive integer update
+const validateOptionalInteger = (
+  value,
+  fieldName
+) => {
+  if (value === undefined) {
+    return true;
+  }
+
+  if (!isPositiveInteger(value)) {
+    console.log(
+      `Error: ${fieldName} must be a positive whole number.`
+    );
+    return false;
+  }
+
+  return true;
+};
+
+// Find a book using its ID
+const findBookById = (bookId) => {
+  return books.find(
+    (book) => book.id === bookId
+  );
+};
+
+// Check whether an ID already exists
+const bookIdExists = (bookId) => {
+  return books.some(
+    (book) => book.id === bookId
+  );
+};
+
+// Check whether an ISBN already exists
+const isbnExists = (
+  isbn,
+  ignoredBookId = null
+) => {
+  return books.some(
+    (book) =>
+      book.isbn === isbn &&
+      book.id !== ignoredBookId
+  );
+};
+
 // Display all books
 const viewAllBooks = () => {
+  if (books.length === 0) {
+    console.log("No books are registered.");
+    return;
+  }
+
   books.forEach((book) => {
     console.log(
       book.id,
@@ -14,38 +89,69 @@ const viewAllBooks = () => {
 
 // Add a new book
 const addBook = (newBook) => {
-  const duplicateId = books.some(
-    (book) => book.id === newBook.id
-  );
-
-  if (duplicateId) {
-    console.log("Error: This book ID already exists.");
+  if (!isPositiveInteger(newBook.id)) {
+    console.log(
+      "Error: Book ID must be a positive whole number."
+    );
     return;
   }
 
-  const duplicateIsbn = books.some(
-    (book) => book.isbn === newBook.isbn
-  );
+  if (!isNonEmptyString(newBook.title)) {
+    console.log(
+      "Error: Book title cannot be empty."
+    );
+    return;
+  }
 
-  if (duplicateIsbn) {
-    console.log("Error: This book ISBN already exists.");
+  if (!isNonEmptyString(newBook.author)) {
+    console.log(
+      "Error: Book author cannot be empty."
+    );
+    return;
+  }
+
+  if (!isNonEmptyString(newBook.category)) {
+    console.log(
+      "Error: Book category cannot be empty."
+    );
     return;
   }
 
   if (
-    typeof newBook.title !== "string" ||
-    newBook.title.trim() === ""
-  ) {
-    console.log("Error: Book title cannot be empty.");
-    return;
-  }
-
-  if (
-    !Number.isInteger(newBook.totalCopies) ||
-    newBook.totalCopies <= 0
+    !isPositiveInteger(newBook.publicationYear)
   ) {
     console.log(
+      "Error: Publication year must be a positive whole number."
+    );
+    return;
+  }
+
+  if (!isNonEmptyString(newBook.isbn)) {
+    console.log(
+      "Error: Book ISBN cannot be empty."
+    );
+    return;
+  }
+
+  if (!isPositiveInteger(newBook.totalCopies)) {
+    console.log(
       "Error: Total copies must be a positive whole number."
+    );
+    return;
+  }
+
+  if (bookIdExists(newBook.id)) {
+    console.log(
+      "Error: This book ID already exists."
+    );
+    return;
+  }
+
+  const cleanIsbn = newBook.isbn.trim();
+
+  if (isbnExists(cleanIsbn)) {
+    console.log(
+      "Error: This book ISBN already exists."
     );
     return;
   }
@@ -53,10 +159,10 @@ const addBook = (newBook) => {
   const bookToAdd = {
     id: newBook.id,
     title: newBook.title.trim(),
-    author: newBook.author,
-    category: newBook.category,
+    author: newBook.author.trim(),
+    category: newBook.category.trim(),
     publicationYear: newBook.publicationYear,
-    isbn: newBook.isbn,
+    isbn: cleanIsbn,
     totalCopies: newBook.totalCopies,
     availableCopies: newBook.totalCopies
   };
@@ -113,72 +219,68 @@ const searchBooks = (searchValue) => {
 
 // Update an existing book
 const updateBook = (bookId, updates) => {
-  const book = books.find(
-    (book) => book.id === bookId
-  );
+  const book = findBookById(bookId);
 
   if (!book) {
     console.log("Error: Book not found.");
     return;
   }
 
+  const titleIsValid = validateOptionalText(
+    updates.title,
+    "Title"
+  );
+
+  const authorIsValid = validateOptionalText(
+    updates.author,
+    "Author"
+  );
+
+  const categoryIsValid = validateOptionalText(
+    updates.category,
+    "Category"
+  );
+
+  const isbnIsValid = validateOptionalText(
+    updates.isbn,
+    "ISBN"
+  );
+
+  const yearIsValid = validateOptionalInteger(
+    updates.publicationYear,
+    "Publication year"
+  );
+
+  const copiesAreValid = validateOptionalInteger(
+    updates.totalCopies,
+    "Total copies"
+  );
+
   if (
-    updates.title !== undefined &&
-    (
-      typeof updates.title !== "string" ||
-      updates.title.trim() === ""
-    )
+    !titleIsValid ||
+    !authorIsValid ||
+    !categoryIsValid ||
+    !isbnIsValid ||
+    !yearIsValid ||
+    !copiesAreValid
   ) {
-    console.log("Error: Title cannot be empty.");
     return;
   }
 
-  if (
-    updates.author !== undefined &&
-    (
-      typeof updates.author !== "string" ||
-      updates.author.trim() === ""
-    )
-  ) {
-    console.log("Error: Author cannot be empty.");
-    return;
-  }
+  let cleanIsbn;
 
-  if (
-    updates.category !== undefined &&
-    (
-      typeof updates.category !== "string" ||
-      updates.category.trim() === ""
-    )
-  ) {
-    console.log("Error: Category cannot be empty.");
-    return;
-  }
+  if (updates.isbn !== undefined) {
+    cleanIsbn = updates.isbn.trim();
 
-  if (
-    updates.publicationYear !== undefined &&
-    (
-      !Number.isInteger(updates.publicationYear) ||
-      updates.publicationYear <= 0
-    )
-  ) {
-    console.log(
-      "Error: Publication year must be a positive whole number."
-    );
-    return;
-  }
-
-  if (updates.totalCopies !== undefined) {
-    if (
-      !Number.isInteger(updates.totalCopies) ||
-      updates.totalCopies <= 0
-    ) {
+    if (isbnExists(cleanIsbn, bookId)) {
       console.log(
-        "Error: Total copies must be a positive whole number."
+        "Error: This book ISBN already exists."
       );
       return;
     }
+  }
 
+  if (updates.totalCopies !== undefined) {
     const borrowedCopies =
       book.totalCopies - book.availableCopies;
 
@@ -207,6 +309,10 @@ const updateBook = (bookId, updates) => {
       updates.publicationYear;
   }
 
+  if (updates.isbn !== undefined) {
+    book.isbn = cleanIsbn;
+  }
+
   if (updates.totalCopies !== undefined) {
     const borrowedCopies =
       book.totalCopies - book.availableCopies;
@@ -233,7 +339,9 @@ const deleteBook = (bookId) => {
 
   const book = books[bookIndex];
 
-  if (book.availableCopies !== book.totalCopies) {
+  if (
+    book.availableCopies !== book.totalCopies
+  ) {
     console.log(
       "Error: This book cannot be deleted because some copies are borrowed."
     );

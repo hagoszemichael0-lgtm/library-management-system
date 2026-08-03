@@ -1,15 +1,15 @@
 import books from "../data/books.js";
 import members from "../data/members.js";
 
-// Borrow a book
-const borrowBook = (memberId, bookId) => {
+// Find the member and book needed for borrowing or returning
+const getMemberAndBook = (memberId, bookId) => {
   const member = members.find(
     (member) => member.id === memberId
   );
 
   if (!member) {
     console.log("Error: Member not found.");
-    return;
+    return null;
   }
 
   const book = books.find(
@@ -18,8 +18,27 @@ const borrowBook = (memberId, bookId) => {
 
   if (!book) {
     console.log("Error: Book not found.");
+    return null;
+  }
+
+  return {
+    member,
+    book
+  };
+};
+
+// Borrow a book
+const borrowBook = (memberId, bookId) => {
+  const result = getMemberAndBook(
+    memberId,
+    bookId
+  );
+
+  if (!result) {
     return;
   }
+
+  const { member, book } = result;
 
   if (book.availableCopies <= 0) {
     console.log("Error: No available copies.");
@@ -36,9 +55,7 @@ const borrowBook = (memberId, bookId) => {
     return;
   }
 
-  book.availableCopies =
-    book.availableCopies - 1;
-
+  book.availableCopies -= 1;
   member.borrowedBooks.push(bookId);
 
   console.log(
@@ -48,23 +65,16 @@ const borrowBook = (memberId, bookId) => {
 
 // Return a borrowed book
 const returnBook = (memberId, bookId) => {
-  const member = members.find(
-    (member) => member.id === memberId
+  const result = getMemberAndBook(
+    memberId,
+    bookId
   );
 
-  if (!member) {
-    console.log("Error: Member not found.");
+  if (!result) {
     return;
   }
 
-  const book = books.find(
-    (book) => book.id === bookId
-  );
-
-  if (!book) {
-    console.log("Error: Book not found.");
-    return;
-  }
+  const { member, book } = result;
 
   const borrowedBookIndex =
     member.borrowedBooks.findIndex(
@@ -79,8 +89,7 @@ const returnBook = (memberId, bookId) => {
     return;
   }
 
-  book.availableCopies =
-    book.availableCopies + 1;
+  book.availableCopies += 1;
 
   member.borrowedBooks.splice(
     borrowedBookIndex,
