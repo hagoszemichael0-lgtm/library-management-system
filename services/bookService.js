@@ -1,0 +1,256 @@
+import books from "../data/books.js";
+
+// Display all books
+const viewAllBooks = () => {
+  books.forEach((book) => {
+    console.log(
+      book.id,
+      book.title,
+      book.author,
+      `${book.availableCopies}/${book.totalCopies} available`
+    );
+  });
+};
+
+// Add a new book
+const addBook = (newBook) => {
+  const duplicateId = books.some(
+    (book) => book.id === newBook.id
+  );
+
+  if (duplicateId) {
+    console.log("Error: This book ID already exists.");
+    return;
+  }
+
+  const duplicateIsbn = books.some(
+    (book) => book.isbn === newBook.isbn
+  );
+
+  if (duplicateIsbn) {
+    console.log("Error: This book ISBN already exists.");
+    return;
+  }
+
+  if (
+    typeof newBook.title !== "string" ||
+    newBook.title.trim() === ""
+  ) {
+    console.log("Error: Book title cannot be empty.");
+    return;
+  }
+
+  if (
+    !Number.isInteger(newBook.totalCopies) ||
+    newBook.totalCopies <= 0
+  ) {
+    console.log(
+      "Error: Total copies must be a positive whole number."
+    );
+    return;
+  }
+
+  const bookToAdd = {
+    id: newBook.id,
+    title: newBook.title.trim(),
+    author: newBook.author,
+    category: newBook.category,
+    publicationYear: newBook.publicationYear,
+    isbn: newBook.isbn,
+    totalCopies: newBook.totalCopies,
+    availableCopies: newBook.totalCopies
+  };
+
+  books.push(bookToAdd);
+
+  console.log("Book added successfully.");
+};
+
+// Search by ID, title, author, or category
+const searchBooks = (searchValue) => {
+  const searchText = String(searchValue)
+    .trim()
+    .toLowerCase();
+
+  const matchingBooks = books.filter((book) => {
+    const matchesId =
+      book.id === Number(searchValue);
+
+    const matchesTitle = book.title
+      .toLowerCase()
+      .includes(searchText);
+
+    const matchesAuthor = book.author
+      .toLowerCase()
+      .includes(searchText);
+
+    const matchesCategory = book.category
+      .toLowerCase()
+      .includes(searchText);
+
+    return (
+      matchesId ||
+      matchesTitle ||
+      matchesAuthor ||
+      matchesCategory
+    );
+  });
+
+  if (matchingBooks.length === 0) {
+    console.log("No matching books found.");
+    return;
+  }
+
+  matchingBooks.forEach((book) => {
+    console.log(
+      book.id,
+      book.title,
+      book.author,
+      book.category
+    );
+  });
+};
+
+// Update an existing book
+const updateBook = (bookId, updates) => {
+  const book = books.find(
+    (book) => book.id === bookId
+  );
+
+  if (!book) {
+    console.log("Error: Book not found.");
+    return;
+  }
+
+  if (
+    updates.title !== undefined &&
+    (
+      typeof updates.title !== "string" ||
+      updates.title.trim() === ""
+    )
+  ) {
+    console.log("Error: Title cannot be empty.");
+    return;
+  }
+
+  if (
+    updates.author !== undefined &&
+    (
+      typeof updates.author !== "string" ||
+      updates.author.trim() === ""
+    )
+  ) {
+    console.log("Error: Author cannot be empty.");
+    return;
+  }
+
+  if (
+    updates.category !== undefined &&
+    (
+      typeof updates.category !== "string" ||
+      updates.category.trim() === ""
+    )
+  ) {
+    console.log("Error: Category cannot be empty.");
+    return;
+  }
+
+  if (
+    updates.publicationYear !== undefined &&
+    (
+      !Number.isInteger(updates.publicationYear) ||
+      updates.publicationYear <= 0
+    )
+  ) {
+    console.log(
+      "Error: Publication year must be a positive whole number."
+    );
+    return;
+  }
+
+  if (updates.totalCopies !== undefined) {
+    if (
+      !Number.isInteger(updates.totalCopies) ||
+      updates.totalCopies <= 0
+    ) {
+      console.log(
+        "Error: Total copies must be a positive whole number."
+      );
+      return;
+    }
+
+    const borrowedCopies =
+      book.totalCopies - book.availableCopies;
+
+    if (updates.totalCopies < borrowedCopies) {
+      console.log(
+        "Error: Total copies cannot be less than the copies currently borrowed."
+      );
+      return;
+    }
+  }
+
+  if (updates.title !== undefined) {
+    book.title = updates.title.trim();
+  }
+
+  if (updates.author !== undefined) {
+    book.author = updates.author.trim();
+  }
+
+  if (updates.category !== undefined) {
+    book.category = updates.category.trim();
+  }
+
+  if (updates.publicationYear !== undefined) {
+    book.publicationYear =
+      updates.publicationYear;
+  }
+
+  if (updates.totalCopies !== undefined) {
+    const borrowedCopies =
+      book.totalCopies - book.availableCopies;
+
+    book.totalCopies = updates.totalCopies;
+
+    book.availableCopies =
+      updates.totalCopies - borrowedCopies;
+  }
+
+  console.log("Book updated successfully.");
+};
+
+// Delete only when every copy is returned
+const deleteBook = (bookId) => {
+  const bookIndex = books.findIndex(
+    (book) => book.id === bookId
+  );
+
+  if (bookIndex === -1) {
+    console.log("Error: Book not found.");
+    return;
+  }
+
+  const book = books[bookIndex];
+
+  if (book.availableCopies !== book.totalCopies) {
+    console.log(
+      "Error: This book cannot be deleted because some copies are borrowed."
+    );
+    return;
+  }
+
+  books.splice(bookIndex, 1);
+
+  console.log(
+    `Book deleted successfully: ${book.title}`
+  );
+};
+
+export {
+  viewAllBooks,
+  addBook,
+  searchBooks,
+  updateBook,
+  deleteBook
+};
